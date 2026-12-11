@@ -1,0 +1,43 @@
+apiVersion: tekton.dev/v1beta1
+kind: Task
+metadata:
+  name: cleanup
+spec:
+  params:
+    - name: WORKSPACE_SOURCE_PATH
+      type: string
+      default: /workspace/source
+  workspaces:
+    - name: source
+  steps:
+    - name: remove
+      image: alpine:3.19
+      script: |
+        #!/bin/sh
+        set -e
+        rm -rf "$(params.WORKSPACE_SOURCE_PATH)"/*
+        rm -rf "$(params.WORKSPACE_SOURCE_PATH)"/.[!.]* "$(params.WORKSPACE_SOURCE_PATH)"/..?*
+---
+apiVersion: tekton.dev/v1beta1
+kind: Task
+metadata:
+  name: nose
+spec:
+  params:
+    - name: WORKSPACE_SOURCE_PATH
+      type: string
+      default: /workspace/source
+    - name: ARGS
+      type: string
+      default: "-v"
+  workspaces:
+    - name: source
+  steps:
+    - name: Run unit tests with nose
+      image: python:3.11-slim
+      workingDir: $(params.WORKSPACE_SOURCE_PATH)
+      script: |
+        #!/bin/sh
+        set -e
+        pip install --no-cache-dir nose
+        nosetests $(params.ARGS)
